@@ -316,6 +316,7 @@ pub struct ViewportBuilder {
     pub title_shown: Option<bool>,
     pub titlebar_buttons_shown: Option<bool>,
     pub titlebar_shown: Option<bool>,
+    pub traffic_light_inset: Option<Vec2>,
     pub has_shadow: Option<bool>,
 
     // windows:
@@ -486,6 +487,16 @@ impl ViewportBuilder {
     #[inline]
     pub fn with_titlebar_shown(mut self, shown: bool) -> Self {
         self.titlebar_shown = Some(shown);
+        self
+    }
+
+    /// macOS: Set the offset for the traffic-light buttons in logical points.
+    ///
+    /// Positive values move right (x) and down (y) relative to the default position.
+    /// This applies an offset from the default position; it does not change the native spacing.
+    #[inline]
+    pub fn with_traffic_light_inset(mut self, inset: impl Into<Vec2>) -> Self {
+        self.traffic_light_inset = Some(inset.into());
         self
     }
 
@@ -708,6 +719,7 @@ impl ViewportBuilder {
             title_shown: new_title_shown,
             titlebar_buttons_shown: new_titlebar_buttons_shown,
             titlebar_shown: new_titlebar_shown,
+            traffic_light_inset: new_traffic_light_inset,
             has_shadow: new_has_shadow,
             close_button: new_close_button,
             minimize_button: new_minimize_button,
@@ -822,6 +834,13 @@ impl ViewportBuilder {
         {
             self.window_level = Some(new_window_level);
             commands.push(ViewportCommand::WindowLevel(new_window_level));
+        }
+
+        if let Some(new_traffic_light_inset) = new_traffic_light_inset
+            && Some(new_traffic_light_inset) != self.traffic_light_inset
+        {
+            self.traffic_light_inset = Some(new_traffic_light_inset);
+            commands.push(ViewportCommand::TrafficLightInset(new_traffic_light_inset));
         }
 
         // --------------------------------------------------------------
@@ -1108,6 +1127,9 @@ pub enum ViewportCommand {
     /// Show window decorations, i.e. the chrome around the content
     /// with the title bar, close buttons, resize handles, etc.
     Decorations(bool),
+
+    /// macOS: Set the traffic-light button offset in logical points.
+    TrafficLightInset(Vec2),
 
     /// Set window to be always-on-top, always-on-bottom, or neither.
     WindowLevel(WindowLevel),

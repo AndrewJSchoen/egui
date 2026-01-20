@@ -1583,6 +1583,21 @@ fn process_viewport_command(
             window.set_fullscreen(v.then_some(winit::window::Fullscreen::Borderless(None)));
         }
         ViewportCommand::Decorations(v) => window.set_decorations(v),
+        ViewportCommand::TrafficLightInset(inset) => {
+            #[cfg(target_os = "macos")]
+            {
+                use winit::dpi::LogicalSize;
+                use winit::platform::macos::WindowExtMacOS as _;
+                window.set_traffic_light_inset(LogicalSize::new(
+                    inset.x as f64,
+                    inset.y as f64,
+                ));
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                _ = inset;
+            }
+        }
         ViewportCommand::WindowLevel(l) => window.set_window_level(match l {
             egui::viewport::WindowLevel::AlwaysOnBottom => WindowLevel::AlwaysOnBottom,
             egui::viewport::WindowLevel::AlwaysOnTop => WindowLevel::AlwaysOnTop,
@@ -1717,6 +1732,7 @@ pub fn create_winit_window_attributes(
         title_shown: _title_shown,
         titlebar_buttons_shown: _titlebar_buttons_shown,
         titlebar_shown: _titlebar_shown,
+        traffic_light_inset: _traffic_light_inset,
         has_shadow: _has_shadow,
 
         // Windows:
@@ -1943,6 +1959,16 @@ pub fn apply_viewport_builder_to_window(
         if let Some(maximized) = builder.maximized {
             window.set_maximized(maximized);
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    if let Some(inset) = builder.traffic_light_inset {
+        use winit::dpi::LogicalSize;
+        use winit::platform::macos::WindowExtMacOS as _;
+        window.set_traffic_light_inset(LogicalSize::new(
+            inset.x as f64,
+            inset.y as f64,
+        ));
     }
 }
 
