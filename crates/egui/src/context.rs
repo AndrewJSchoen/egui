@@ -3938,6 +3938,23 @@ impl Context {
         self.write(|ctx| reader(ctx.viewport_for(viewport_id)))
     }
 
+    /// Replace the builder used for a viewport.
+    ///
+    /// This is useful when you need to change window attributes that require
+    /// recreation (e.g. macOS titlebar flags). Call this during `Context::run`.
+    pub fn set_viewport_builder(&self, viewport_id: ViewportId, builder: ViewportBuilder) {
+        self.request_repaint_of(viewport_id);
+        self.write(|ctx| {
+            let viewport = ctx.viewport_for(viewport_id);
+            viewport.builder = builder;
+        });
+    }
+
+    /// Convenience helper for updating the root viewport builder.
+    pub fn set_root_viewport_builder(&self, builder: ViewportBuilder) {
+        self.set_viewport_builder(ViewportId::ROOT, builder);
+    }
+
     /// For integrations: Set this to render a sync viewport.
     ///
     /// This will only set the callback for the current thread,
